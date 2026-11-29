@@ -1,39 +1,93 @@
+/-
+Copyright 2026 The Formal Conjectures Authors.
+Copyright 2026 Daniel Huang.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import Mathlib.Combinatorics.SimpleGraph.Clique
-public import Mathlib.Combinatorics.SimpleGraph.Finite
-public import Mathlib.Data.Fintype.Prod
-public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Tactic
+public import Mathlib
 
 /-!
-# Written on the Wall II, Conjecture 427 (corrected form) is false
+# Solution: WOWII Conjecture 427 (corrected form) is false
 
-Author: Daniel Huang.
+The statement and the definitions it uses are copied verbatim from `Challenge.lean`.
 
-Statement (WOWII, announced Dec. 8, 2010, corrected Nov. 2, 2026,
-https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/):
-let `G` be a connected graph on `n > 3` vertices, `C` the set of cut vertices and `P` the set of
-pendant vertices. Then `i(G) ≤ |E(C, V - C)| + FLOOR[(2/3)|E(G[V - N(P)])|]`.
-
-The theorem `conjecture427` refutes the statement exactly as it is written in the Formal
-Conjectures file `FormalConjectures/WrittenOnTheWallII/GraphConjecture427.lean`. The definitions
-`IsDominating` and `pendantVertices` are copied word for word from `FormalConjecturesForMathlib`,
-and the remaining definitions from that file, so that this file needs only Mathlib.
-
-The witness is the 24-vertex graph `G_4` of the companion manuscript: a clique on `a_0, ..., a_3`,
-a pendant vertex `x_i` at each `a_i`, and a path `a_i - u_i - v_i - c_i - y_i` hanging from each
-`a_i`. Every independent dominating set of `G_4` has at least 11 vertices, while the right-hand
-side equals 10. Only `decide` is used for finite checks (no `native_decide`).
-
-Checked with Lean 4.33.1 and Mathlib at 0df444a360eaa60ab8c11dca51a86af692955474.
+The witness is the 24-vertex graph `G_4`: a clique on `a_0, ..., a_3`, a pendant vertex `x_i` at
+each `a_i`, and a path `a_i - u_i - v_i - c_i - y_i` hanging from each `a_i`. Its cut vertices are
+the 16 vertices of degree at least two, the edges leaving them are the 8 pendant edges, and the
+graph `G_4[V - N(P)]` has 4 edges, so the right-hand side is `8 + ⌊8/3⌋ = 10`. Every independent
+dominating set contains at least 11 vertices (`lower_bound`), by a count over each block
+`{a_i, x_i, u_i, v_i, c_i, y_i}`. Only `decide` is used for the finite checks (no
+`native_decide`).
 -/
 
 @[expose] public section
 
-namespace WOWII427
+namespace SimpleGraph
 
+variable {α : Type*} {G : SimpleGraph α} [Fintype α] [DecidableEq α]
+
+/-- A set `D` is a dominating set for `G` if every vertex of `G` is either in
+`D` or adjacent to a vertex of `D`. -/
+def IsDominating (G : SimpleGraph α) (D : Set α) : Prop :=
+  ∀ v, v ∈ D ∨ ∃ w ∈ D, G.Adj v w
+
+end SimpleGraph
+
+namespace SimpleGraph
+
+variable {α : Type*} [Fintype α] [DecidableEq α]
+
+/-- The set of pendant vertices (leaves) of `G`: vertices of degree 1. -/
+noncomputable def pendantVertices (G : SimpleGraph α) [DecidableRel G.Adj] : Finset α :=
+  Finset.univ.filter (fun v => G.degree v = 1)
+
+end SimpleGraph
+
+namespace WrittenOnTheWallII.GraphConjecture427
+
+open SimpleGraph
+
+variable {α : Type*} [Fintype α] [DecidableEq α]
+
+/-- `v` is a cut vertex of `G`: some two vertices other than `v` are joined only by walks
+through `v`. For a connected graph, this says that deleting `v` disconnects `G`. -/
+def IsCutVertex (G : SimpleGraph α) (v : α) : Prop :=
+  ∃ x y : α, x ≠ v ∧ y ≠ v ∧ ∀ p : G.Walk x y, v ∈ p.support
+
+/-- The set `C` of cut vertices of `G`. -/
+noncomputable def cutVertices (G : SimpleGraph α) : Finset α :=
+  open scoped Classical in
+  Finset.univ.filter (IsCutVertex G)
+
+/-- `N(P)`: the vertices adjacent to a pendant vertex. -/
+noncomputable def pendantNeighbors (G : SimpleGraph α) [DecidableRel G.Adj] : Finset α :=
+  Finset.univ.filter fun v => ∃ p ∈ pendantVertices G, G.Adj p v
+
+/-- `|E(C, V - C)|`: the number of edges with exactly one end in `C`. Each such edge is counted
+once, as the ordered pair that starts in `C`. -/
+def crossEdgeCount (G : SimpleGraph α) [DecidableRel G.Adj] (C : Finset α) : ℕ :=
+  (Finset.univ.filter fun q : α × α => q.1 ∈ C ∧ q.2 ∉ C ∧ G.Adj q.1 q.2).card
+
+/-- `|E(G[W])|`: the number of edges with both ends in `W`. Each such edge gives two ordered
+pairs. -/
+def inducedEdgeCount (G : SimpleGraph α) [DecidableRel G.Adj] (W : Finset α) : ℕ :=
+  (Finset.univ.filter fun q : α × α => q.1 ∈ W ∧ q.2 ∈ W ∧ G.Adj q.1 q.2).card / 2
+
+end WrittenOnTheWallII.GraphConjecture427
+
+namespace WOWII427
 
 set_option maxRecDepth 20000
 set_option maxHeartbeats 8000000
@@ -313,54 +367,24 @@ theorem not_conjecture427 : ¬ Conjecture427 := by
   omega
 
 
-/-! ## The Formal Conjectures statement -/
+end WOWII427
 
-section FCDefs
-variable {α : Type*} [Fintype α] [DecidableEq α]
+namespace WrittenOnTheWallII.GraphConjecture427
 
-/-- A set `D` dominates `G` if every vertex is in `D` or adjacent to a vertex of `D`.
-(Copied from `FormalConjecturesForMathlib`.) -/
-def IsDominating (G : SimpleGraph α) (D : Set α) : Prop :=
-  ∀ v, v ∈ D ∨ ∃ w ∈ D, G.Adj v w
+open SimpleGraph Finset WOWII427
 
-/-- The set of pendant vertices (leaves) of `G`: vertices of degree 1.
-(Copied from `FormalConjecturesForMathlib`.) -/
-noncomputable def pendantVertices (G : SimpleGraph α) [DecidableRel G.Adj] : Finset α :=
-  Finset.univ.filter (fun v => G.degree v = 1)
+/--
+WOWII [Conjecture 427](https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/)
+(corrected form) is false.
 
-/-- `v` is a cut vertex of `G`: some two vertices other than `v` are joined only by walks
-through `v`. For a connected graph, this says that deleting `v` disconnects `G`. -/
-def IsCutVertex (G : SimpleGraph α) (v : α) : Prop :=
-  ∃ x y : α, x ≠ v ∧ y ≠ v ∧ ∀ p : G.Walk x y, v ∈ p.support
-
-/-- The set `C` of cut vertices of `G`. -/
-noncomputable def cutVertices (G : SimpleGraph α) : Finset α :=
-  open scoped Classical in
-  Finset.univ.filter (IsCutVertex G)
-
-/-- `N(P)`: the vertices adjacent to a pendant vertex. -/
-noncomputable def pendantNeighbors (G : SimpleGraph α) [DecidableRel G.Adj] : Finset α :=
-  Finset.univ.filter fun v => ∃ p ∈ pendantVertices G, G.Adj p v
-
-/-- `|E(C, V - C)|`: the number of edges with exactly one end in `C`. Each such edge is counted
-once, as the ordered pair that starts in `C`. -/
-def crossEdgeCount (G : SimpleGraph α) [DecidableRel G.Adj] (C : Finset α) : ℕ :=
-  (Finset.univ.filter fun q : α × α => q.1 ∈ C ∧ q.2 ∉ C ∧ G.Adj q.1 q.2).card
-
-/-- `|E(G[W])|`: the number of edges with both ends in `W`. Each such edge gives two ordered
-pairs. -/
-def inducedEdgeCount (G : SimpleGraph α) [DecidableRel G.Adj] (W : Finset α) : ℕ :=
-  (Finset.univ.filter fun q : α × α => q.1 ∈ W ∧ q.2 ∈ W ∧ G.Adj q.1 q.2).card / 2
-
-end FCDefs
-
-/-- **WOWII Conjecture 427** (corrected form) is false, exactly as stated in Formal Conjectures.
 The bound `i(G) ≤ R` is stated as the existence of an independent dominating set with at most
-`R` vertices, and natural-number division by `3` is the floor. -/
+`R` vertices. Natural-number division by `3` is the floor. The solution refutes this statement
+with the `24`-vertex graph `G_4`.
+-/
 theorem conjecture427 :
-    ¬ ∀ (α : Type) [Fintype α] [DecidableEq α] (G : SimpleGraph α) [DecidableRel G.Adj],
-      G.Connected → 3 < Fintype.card α →
-      ∃ D : Finset α, G.IsIndepSet (D : Set α) ∧ IsDominating G (D : Set α) ∧
+    ¬ ∀ (β : Type) [Fintype β] [DecidableEq β] (G : SimpleGraph β) [DecidableRel G.Adj],
+      G.Connected → 3 < Fintype.card β →
+      ∃ D : Finset β, G.IsIndepSet (D : Set β) ∧ G.IsDominating (D : Set β) ∧
         D.card ≤ crossEdgeCount G (cutVertices G) +
           2 * inducedEdgeCount G (Finset.univ \ pendantNeighbors G) / 3 := by
   intro h
@@ -390,4 +414,5 @@ theorem conjecture427 :
   have := lower_bound D hI
   omega
 
-end WOWII427
+
+end WrittenOnTheWallII.GraphConjecture427

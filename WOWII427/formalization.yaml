@@ -1,0 +1,139 @@
+version: "v0.4"
+
+project:
+  name: "WOWII Conjecture 427 (corrected form) is false (a 24-vertex counterexample)"
+  description: >-
+    Conjecture 427 of DeLaViña's Written on the Wall II, in the form fixed on Nov. 2, 2026,
+    says that every connected graph G on n > 3 vertices satisfies
+    i(G) ≤ |E(C, V − C)| + ⌊(2/3)|E(G[V − N(P)])|⌋, where i(G) is the independent
+    domination number, C the set of cut vertices, P the set of pendant vertices and N(P)
+    the set of vertices adjacent to a pendant vertex. The package certifies a 24-vertex
+    counterexample G_4, a 4-clique with a pendant vertex and a hanging path of length four
+    at each clique vertex, for which i(G_4) = 11 while the right-hand side is 10.
+  authors:
+    - "Daniel Huang"
+  responsible_maintainers:
+    - "Daniel Huang"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Cliques with hanging paths refute Graffiti.pc Conjecture 427"
+    authors:
+      - "Daniel Huang"
+    id: "https://github.com/p-form/wowii427-lean/blob/4aed1c62dbc8240610ab2eedb6caae566ff9713a/wowii427.pdf"
+    type: "other"
+    location: "Theorem 3, case d = 4"
+    relationship: "formalizes"
+    author_endorsement: "participated"
+    note: >-
+      Unpublished manuscript (2026) by the author of this package. It gives a family G_d
+      on 6d vertices with i(G_d) − RHS(G_d) = d − 1 − ⌊2d/3⌋; the package certifies the
+      smallest member, d = 4.
+  - title: "Written on the Wall II (Conjectures of Graffiti.pc)"
+    authors:
+      - "Ermelinda DeLaViña"
+    id: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/"
+    type: "web discussion"
+    location: "Conjecture 427 (announced Dec. 8, 2010; C and P fixed Nov. 2, 2026)"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: >-
+      States the conjecture, which the catalogue lists as open in its corrected form.
+  - title: "Counterexamples to five conjectures of Graffiti.pc on domination"
+    authors:
+      - "D. Bhattacharjee"
+    id: "https://hexagonmath.org/2610.00500v1"
+    type: "paper"
+    location: "Hexagon preprint 2610.00500"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: >-
+      Refutes the earlier readings of Conjecture 427, with C read as the center or as the
+      set of maximum-degree vertices. Those graphs satisfy the corrected inequality.
+
+related_formalizations:
+  - title: "Formal Conjectures PR #8700: FormalConjectures/WrittenOnTheWallII/GraphConjecture427.lean"
+    authors:
+      - "Daniel Huang"
+    id: "https://github.com/ihateSAS/formal-conjectures/blob/a4501306065f7de943cf0e1b38ad10a00fdbcce4/FormalConjectures/WrittenOnTheWallII/GraphConjecture427.lean"
+    relationship: "builds-on"
+    note: >-
+      The Challenge copies this proposed Formal Conjectures statement and its definitions
+      verbatim, together with `IsDominating` and `pendantVertices` from
+      FormalConjecturesForMathlib. The proposed upstream declaration is `sorry`.
+  - title: "p-form/wowii427-lean: WOWII427.lean"
+    authors:
+      - "Daniel Huang"
+    id: "https://github.com/p-form/wowii427-lean/blob/4aed1c62dbc8240610ab2eedb6caae566ff9713a/WOWII427.lean"
+    relationship: "builds-on"
+    note: >-
+      The earlier Lean 4.33.1 version of this disproof, linked from the Formal Conjectures
+      PR. This package ports it to Lean 4.35.0.
+
+classification:
+  arxiv:
+    - "math.CO"
+  msc2020:
+    - "05C69"
+
+status:
+  scope: >-
+    The selected theorem is WrittenOnTheWallII.GraphConjecture427.conjecture427, the
+    negation of the corrected conjecture, with five definitions from the proposed Formal
+    Conjectures file and two FormalConjecturesForMathlib definitions copied verbatim.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "WrittenOnTheWallII.GraphConjecture427.conjecture427"
+      file: "WOWII427/Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "WOWII427/comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "claude-opus-5-5"
+      framework: "Claude Code"
+      tool_setup: >-
+        Claude Code (Anthropic) found the counterexample family, wrote the companion
+        manuscript and the Lean development, ported it to Lean v4.35.0 and Mathlib
+        ccbef15e, and wrote this package, under the direction of Daniel Huang. Daniel
+        Huang is the human author and maintainer.
+  spend_usd: "not available"
+  notes: >-
+    AI assistance was material, both for the mathematics and for the formalisation.
+
+fidelity:
+  divergences: >-
+    None. The Challenge copies the proposed Formal Conjectures statement and definitions
+    verbatim; only the FormalConjecturesUtil import, attributes and test lemmas are
+    omitted. As in that file, i(G) ≤ R is stated as the existence of an independent
+    dominating set with at most R vertices, and natural-number division by 3 is the floor.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Agent checks only: strict build with no warnings in the Solution, axiom check of the
+    selected theorem, a verbatim comparison of the copied definitions and statement, and
+    an independent Python recomputation of both sides (verify427.py). No human review
+    beyond Daniel Huang is claimed.
+
+alignment:
+  namespace: "WrittenOnTheWallII.GraphConjecture427"
+  statements:
+    - source: >-
+        It is not true that every connected graph G on n > 3 vertices satisfies
+        i(G) ≤ |E(C, V − C)| + ⌊(2/3)|E(G[V − N(P)])|⌋.
+      lean: "WrittenOnTheWallII.GraphConjecture427.conjecture427"
+      module: "WOWII427.Solution"
+      status: "proved"

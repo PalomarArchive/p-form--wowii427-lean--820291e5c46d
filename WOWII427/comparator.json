@@ -1,0 +1,13 @@
+{
+  "challenge_module": "WOWII427.Challenge",
+  "solution_module": "WOWII427.Solution",
+  "theorem_names": [
+    "WrittenOnTheWallII.GraphConjecture427.conjecture427"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}
